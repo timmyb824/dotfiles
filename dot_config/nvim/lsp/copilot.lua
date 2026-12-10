@@ -14,30 +14,31 @@ local function sign_in(bufnr, client)
         vim.notify(err.message, vim.log.levels.ERROR)
         return
       end
-      if result.command then
-        local code = result.userCode
-        local command = result.command
-        vim.fn.setreg("+", code)
-        vim.fn.setreg("*", code)
-        local continue = vim.fn.confirm(
-          "Copied your one-time code to clipboard.\n" .. "Open the browser to complete the sign-in process?",
-          "&Yes\n&No"
-        )
-        if continue == 1 then
-          client:exec_cmd(command, { bufnr = bufnr }, function(cmd_err, cmd_result)
-            if cmd_err then
-              vim.notify(cmd_err.message, vim.log.levels.ERROR)
-              return
-            end
-            if cmd_result.status == "OK" then vim.notify("Signed in as " .. cmd_result.user .. ".") end
-          end)
-        end
+      if result.status == "AlreadySignedIn" then
+        vim.notify("Already signed in as " .. result.user .. ".")
+        return
       end
 
-      if result.status == "PromptUserDeviceFlow" then
-        vim.notify("Enter your one-time code " .. result.userCode .. " in " .. result.verificationUri)
-      elseif result.status == "AlreadySignedIn" then
-        vim.notify("Already signed in as " .. result.user .. ".")
+      if result.command then
+        local code = result.userCode
+        local uri = result.verificationUri or "https://github.com/login/device"
+        pcall(vim.fn.setreg, "+", code)
+        pcall(vim.fn.setreg, "*", code)
+        -- Keep the code in :messages so it can be recovered later.
+        vim.api.nvim_echo({ { ("Copilot sign-in: open %s and enter code %s"):format(uri, code) } }, true, {})
+        -- Headless-friendly: show the code/URL in a blocking prompt (any device's browser works),
+        -- then start the device flow, which polls GitHub until the code is entered.
+        vim.fn.confirm(
+          ("Open  %s\non any device and enter this code:\n\n    %s\n\nPress Enter here, then finish in the browser."):format(uri, code),
+          "&OK"
+        )
+        client:exec_cmd(result.command, { bufnr = bufnr }, function(cmd_err, cmd_result)
+          if cmd_err then
+            vim.notify(cmd_err.message, vim.log.levels.ERROR)
+            return
+          end
+          if cmd_result.status == "OK" then vim.notify("Signed in as " .. cmd_result.user .. ".") end
+        end)
       end
     end
   )
