@@ -1,0 +1,26 @@
+{{- $work := eq (includeTemplate "is-work" . | trim) "true" -}}
+# ~/.claude/CLAUDE.md
+
+All shared rules live in the canonical AGENTS.md. Edit its chezmoi template, not
+this file or the rendered copy.
+
+@~/.config/agents/AGENTS.md
+
+## Claude Code-specific
+
+- Use plan mode for non-trivial work only when no planning skill is in play.
+  Skills like superpowers writing-plans need to write plan files, which plan
+  mode blocks, so skip plan mode when using them.
+- Use TodoWrite for tasks with more than about 3 steps.
+- Use subagents only for wide read-only searches. Do edits yourself.
+- Rule files in `~/.claude/rules/` (symlink to `~/.config/agents/rules/`) load
+  automatically by `paths:`. If one didn't load for a task in its domain, read it.
+{{- if $work }}
+- Memory is Claude Code auto memory only (see the Memory section of AGENTS.md).
+  Don't look for mem0 or any other external memory tool.
+{{- else }}
+- MCP servers (Terraform, GitHub) run in containers started by my wrapper scripts.
+  Reuse a running one rather than starting duplicates.
+- mem0 tools are `mcp__mem0-mcp__*`. Follow the Memory section of AGENTS.md.
+{{- end }}
+- Never edit `settings.json` permissions, hooks or allow/deny lists without asking.

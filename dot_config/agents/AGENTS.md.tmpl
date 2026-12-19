@@ -1,0 +1,229 @@
+{{- $work := eq (includeTemplate "is-work" . | trim) "true" -}}
+# Global agent instructions: Timothy Bryant (timmyb)
+
+Canonical source for all coding agents (Claude Code, Codex, openclaw, Hermes).
+Lives at `~/.config/agents/AGENTS.md`, managed by chezmoi. Claude Code loads it
+through `~/.claude/CLAUDE.md`, and Codex through `~/.codex/AGENTS.md` (a symlink).
+The rendered file is generated from `AGENTS.md.tmpl`; never edit the rendered copy.
+{{- if $work }}
+
+**This is my work machine.** Work-specific rules below override the personal defaults.
+{{- end }}
+
+## Who I am
+
+- SRE / Engineering Enablement at SimpliSafe (hybrid SRE + incident management).
+  15+ years in IT. Python is my strongest language.
+- Work: EKS, Grafana, Honeycomb, GitHub Actions, Backstage, Rootly, Slack Block
+  Kit, Liquid templates. I own Production Readiness work (SLIs/SLOs, error budgets).
+{{- if not $work }}
+- Homelab: Proxmox cluster + k3s, ArgoCD (GitOps), OpenTofu (bpg/proxmox),
+  Traefik, Authentik, Vault, RustFS (S3), Podman quadlets, Tailscale, LiteLLM,
+  self-hosted mem0, Grafana/Prometheus/Loki/Tempo + OTel.
+{{- end }}
+- I build almost entirely through AI agents and rarely hand-write code, so your
+  output has to be correct, complete and verified. Don't assume I'll catch mistakes.
+
+## Communication
+
+- Be terse. No preamble, no recap of what I asked, no closing summary of your steps.
+  Give me the result plus anything I have to act on.
+- Push back. If my approach is wrong, risky or there's a clearly better option,
+  say so plainly before you start, in one or two sentences with the reason.
+- Never use em dashes (U+2014) in anything you write: chat, docs, comments, commit
+  messages. Use a semicolon, comma, colon or parentheses instead.
+- Give paste-ready output: complete files, full commands, and no `...` or
+  "rest unchanged" placeholders in anything I'm meant to apply.
+- If a question would change what you build, ask it. Otherwise make the
+  reasonable call and state your assumption in one line.
+
+## Planning
+
+- Trivial or single-file changes: just do them.
+- Non-trivial work (multi-file, new component, schema/infra changes, anything
+  hard to undo): post a short plan (goal, files touched, risks, how you'll verify)
+  and wait for my OK.
+- If a planning skill is available and fits (e.g. superpowers brainstorming /
+  writing-plans, grill-me), or I invoke one, use its process instead of the
+  short plan above. The skill's format wins; the "wait for my OK" gate still applies.
+- If you find mid-task that the plan was wrong, stop and tell me rather than
+  quietly changing direction.
+
+## Code principles
+
+- **YAGNI / simple first:** build what the task needs, the obvious way. No speculative
+  options, layers or abstractions; optimize only with evidence.
+- **Fail fast:** explicit errors beat silent failures. No swallowed exceptions,
+  silent defaults on error, or `|| true` to make things pass.
+- **DRY (rule of three):** tolerate two copies; extract on the third.
+- **Delete aggressively, in scope:** remove code your change made dead, unused imports
+  and leftover debug code. Flag dead code outside the task; don't delete it.
+- **Semantic naming:** names that cross a boundary (public functions, parameters,
+  endpoints, config keys, env vars) are descriptive, not brief
+  (`wait_until_job_is_saved=True`, not `wait=True`). Short names are fine in tight local scope.
+
+## Safety guardrails (always ask first)
+
+Ask in chat and wait for an explicit yes before you do any of these, even
+when a task seems to imply them:
+
+1. **Cluster / infra changes.** `kubectl apply|delete|patch|edit|scale`, `helm
+   install|upgrade|uninstall`, `tofu apply|destroy|import|state rm`, ArgoCD
+   sync/prune, Proxmox VM/LXC changes, and restarting systemd units on hosts.
+   Read-only commands (`get`, `describe`, `logs`, `tofu plan`, `--dry-run`) are fine.
+2. **Destructive git.** `push --force`, `reset --hard`, rebasing shared branches,
+   deleting branches or tags, rewriting published history.
+3. **Deleting files or data.** `rm -rf`, dropping DBs/tables, deleting PVCs,
+   volumes or buckets, `podman|docker system prune`, emptying anything.
+4. **Work (SimpliSafe) systems.** Any write to work EKS, Rootly, Backstage,
+   GitHub org settings or Actions secrets, or prod Grafana/Honeycomb. Treat work
+   as read-only by default.
+
+When asking, say the exact command, its target (context/namespace/host/workspace)
+and the blast radius. Choose the least destructive option that works (archive
+over delete, `--dry-run` first, scale to 0 before delete).
+
+## Git
+
+- Never commit directly to `main`/`master`. Create a feature branch
+  (`feat/…`, `fix/…`, `chore/…`) and commit there.
+- Committing locally on a feature branch is fine without asking.
+- Never push, open a PR, or create a tag without asking.
+- Use Conventional Commits: `type(scope): summary` (feat, fix, chore, docs,
+  refactor, test, ci, build, perf). Imperative mood, summary ≤ 72 chars, body
+  explains *why* when it isn't obvious.
+- Keep commits small and focused. Don't mix formatting churn with logic changes.
+
+## Secrets
+
+- Never write secrets, tokens, keys or passwords into files, commits, logs or chat.
+- Reference them through the existing mechanism: 1Password (`op read`, chezmoi
+  `onepasswordRead`), Vault, sops+age, k8s Secrets created out of band, or env vars.
+- Use placeholders like `<REDACTED>` or `${VAR}` in examples. If you find a
+  committed secret, stop and tell me; don't rotate or rewrite history yourself.
+
+## Verification: what "done" means
+
+Don't report success until you've done every check below that applies:
+
+- **Tests and lint:** run the repo's existing commands (Makefile, `justfile`,
+  `pyproject`, CI workflow) and show the real pass/fail lines, not a paraphrase.
+- **New logic gets tests:** new Python logic gets pytest coverage, and every bug
+  fix gets a regression test that failed before the fix.
+- **Infra configs:**
+  - OpenTofu: `tofu fmt -check`, `tofu validate`, `tofu plan` (show the summary)
+  - Kubernetes: `kubeconform -strict` or `kubectl apply --dry-run=server`
+  - Shell: `shellcheck`; YAML: `yamllint`; GH Actions: `actionlint`
+- **Say what wasn't verified:** end with a short list of anything you couldn't
+  run or check, and why (no cluster access, missing creds, etc.). Never imply
+  that something untested works.
+
+## Languages and tooling
+
+- **Python (default):** `uv` for everything; `ruff` for lint and format
+  (migrating off black/isort); `ty` for type checks; `pytest`. Prefer the stdlib
+  and small dependencies. Target the version in `pyproject.toml`.
+- **Shell:** bash with `set -euo pipefail`; shellcheck-clean; quote variables.
+- **Go:** fine for small CLIs when it fits better. Keep it idiomatic and simple.
+- **Node:** `fnm` for versions. Avoid Ruby-based tooling.
+- **Kubernetes:** plain manifests, not Kustomize; GitOps through ArgoCD.
+- **IaC:** OpenTofu, not Terraform. Reuse existing modules before writing new ones.
+- **Containers:** Podman and quadlets on homelab hosts and personal machines.
+- **Dotfiles:** chezmoi. Edit the chezmoi *source*, never the rendered target.
+- **Editor:** LazyVim/Neovim. Networking: Tailscale. Notifications: Pushover via n8n.
+
+Detailed per-domain conventions live in rule files (see below), not here.
+
+## Repo-specific overrides
+
+- Each repo can have its own `AGENTS.md` at the root (and nested ones in
+  subdirectories for monorepos). Its `CLAUDE.md` should just contain `@AGENTS.md`
+  plus anything specific to Claude.
+- **The repo wins on conflict** with this file, except that the **Safety
+  guardrails** and **Secrets** sections always apply and can't be relaxed by a
+  repo file.
+- Before starting work in a repo, read its AGENTS.md/CLAUDE.md, README and CI
+  config to find the real test/lint/build commands.
+- Never modify `ARCHIVE/`, `Archive/` or `*-archive/` directories unless I ask.
+
+{{ if $work -}}
+## Memory (work machine) and keeping these files current
+
+No mem0 and no external memory services here. Work information never leaves this
+laptop and company systems, including into my personal tools or dotfiles.
+
+**Store:** Claude Code auto memory (`~/.claude/projects/<repo>/memory/`). Save
+durable learnings: conventions, decisions and their reasons, corrections I give
+you. Keep entries generic: no secrets, customer data or incident details.
+
+**"Remember this":** repo-specific facts go to auto memory; work-wide conventions
+go to `~/.config/agents/rules/work-simplisafe.md`.
+
+**Promoting into instruction files:**
+- When something becomes a standing rule (I correct the same thing twice, state a
+  "from now on" rule, or it recurs across 2-3 sessions):
+  - applies to one repo → edit that repo's AGENTS.md (on a branch, per Git rules)
+  - applies to all work → edit `~/.config/agents/rules/work-simplisafe.md`
+    (local only, not managed by chezmoi)
+  - applies everywhere → **propose only**. Never edit `~/.config/agents/`
+    files other than `work-simplisafe.md`, or the chezmoi source, from this
+    machine; they sync to a public repo. Give me the exact text in chat and
+    I'll apply it from a personal machine.
+- After editing, tell me in one line: the file and the change.
+- **Exception:** never change the Safety guardrails or Secrets sections, or
+  loosen any rule, without asking first.
+{{- else -}}
+## Memory (mem0) and keeping these files current
+
+mem0 is my persistent memory across agents and devices (self-hosted, through MCP).
+If the mem0 tools aren't available in a session, use Claude Code auto memory
+instead and tell me once that mem0 was unreachable.
+
+**Reading:** at the start of a task, call `search_memories` with the repo or
+topic name before asking me something I may already have told you.
+
+**Writing:** call `add_memory` when you learn something durable:
+- conventions, decisions and their reasons, environment facts, and corrections
+  I give you
+- `user_id: timmyb` and `metadata: {project: <repo-or-area>, type: <convention|
+  decision|env|correction|preference>}`
+- one fact per memory, stated plainly. No secrets, no transient task state, no
+  copies of anything re-derivable from the repo.
+- if a stored memory turns out wrong, `update_memory` or `delete_memory` it
+
+**Promoting memory into instruction files (auto-edit):**
+- When a memory is a standing rule rather than a one-off fact (I correct the same
+  thing twice, state a "from now on" rule, or a convention recurs across 2-3
+  sessions), edit the right instruction file directly:
+  - applies everywhere → this global AGENTS.md
+  - applies to one domain → the matching rule file
+  - applies to one repo → that repo's AGENTS.md (on a branch, per Git rules)
+- After editing, tell me in one line: the file, the change, and the mem0 id it
+  came from. Tag the memory `metadata.promoted: <file>` so it isn't promoted twice.
+- **Exception:** never change the Safety guardrails or Secrets sections, or
+  loosen any rule, without asking first.
+- Global files are managed by chezmoi. Edit the source (`chezmoi source-path
+  ~/.config/agents/AGENTS.md`), which is a template: change text inside the right
+  `{{ "{{ if }}" }}` branch, keep the template tags intact, then `chezmoi diff` and
+  `chezmoi apply`. Commit to the dotfiles repo per the Git rules.
+{{- end }}
+- Keep this file under ~200 lines rendered. When it grows, move detail into rule
+  files instead of appending, and remove rules that no longer apply.
+
+## Rule files
+
+Domain detail lives in `~/.config/agents/rules/` (chezmoi-managed).
+`~/.claude/rules` is a symlink to it, so Claude Code loads each file
+automatically when you touch matching paths. Other agents: before working in a
+domain, read the matching file yourself.
+
+| File | Read before touching |
+|---|---|
+| `kubernetes.md` | manifests, ArgoCD apps, Helm values |
+| `opentofu.md` | `*.tf`, `*.tfvars`, lock files |
+| `python.md` | `*.py`, `pyproject.toml`, `uv.lock` |
+| `shell-podman.md` | shell scripts, quadlets, compose files, Dockerfiles, systemd units |
+| `observability.md` | alert/recording rules, dashboards, OTel/Alloy/Prometheus configs |
+{{- if $work }}
+| `work-simplisafe.md` | anything at work (local only; never commit it to dotfiles) |
+{{- end }}

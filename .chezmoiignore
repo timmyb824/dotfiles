@@ -6,6 +6,7 @@ lazy-lock.json
 .config/bin/Archive/
 .pre-commit-config.yaml
 ARCHIVE/
+.config/agents/rules/work-simplisafe.md
 
 {{ if (and (ne .chezmoi.hostname "Timothys-MacBook-Pro") (ne .chezmoi.hostname "Timothys-Virtual-Machine") (ne .chezmoi.hostname "Timothys-MacBook-Air") (ne .chezmoi.hostname "timothys-macbook-air") (ne .chezmoi.hostname "Timmybs-MacBook-Pro") (ne .chezmoi.hostname "timmybs-macbook-pro") (ne .chezmoi.os "linux")) -}}
 # files to ignore on work mac
@@ -18,7 +19,6 @@ DEV/
 .aws/
 .kube/
 .hyper.js
-.claude/CLAUDE.md
 .serena/serena_config.yml
 .claude.json
 {{- end }}
@@ -98,7 +98,6 @@ AppData/
 .aicommits
 .opencommit
 .claude.json
-.claude/CLAUDE.md
 .claude/settings.json
 .codeium/
 .codex/config.toml
