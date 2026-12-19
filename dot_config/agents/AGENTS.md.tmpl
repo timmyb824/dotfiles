@@ -1,7 +1,7 @@
 {{- $work := eq (includeTemplate "is-work" . | trim) "true" -}}
 # Global agent instructions: Timothy Bryant (timmyb)
 
-Canonical source for all coding agents (Claude Code, Codex, openclaw, Hermes).
+Canonical source for all coding agents (Claude Code, Devin, Codex, openclaw, Hermes).
 Lives at `~/.config/agents/AGENTS.md`, managed by chezmoi. Claude Code loads it
 through `~/.claude/CLAUDE.md`, and Codex through `~/.codex/AGENTS.md` (a symlink).
 The rendered file is generated from `AGENTS.md.tmpl`; never edit the rendered copy.
