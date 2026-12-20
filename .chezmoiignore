@@ -47,6 +47,7 @@ Library/
 .config/micro/bindings.json
 OneDrive/
 AppData/
+.serena/
 {{- end }}
 
 
