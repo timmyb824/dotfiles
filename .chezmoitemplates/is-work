@@ -1,0 +1,6 @@
+{{- /* Prints "true" on the work Mac, "false" everywhere else.
+       Work = macOS on a hostname that isn't one of my personal machines
+       (same logic as the work block in .chezmoiignore).
+       Use: {{- $work := eq (includeTemplate "is-work" . | trim) "true" -}} */ -}}
+{{- $personal := list "Timothys-MacBook-Pro" "Timothys-Virtual-Machine" "Timothys-MacBook-Air" "timothys-macbook-air" "Timmybs-MacBook-Pro" "timmybs-macbook-pro" -}}
+{{- if and (eq .chezmoi.os "darwin") (not (has .chezmoi.hostname $personal)) -}}true{{- else -}}false{{- end -}}
