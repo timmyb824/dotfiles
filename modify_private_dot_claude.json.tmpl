@@ -35,7 +35,7 @@ mcp="$(cat <<'JSON'
     ],
     "env": {
       "GRAFANA_URL": "{{ onepasswordRead "op://Personal/homelab-grafana/url" }}",
-      "GRAFANA_TOKEN": "{{ onepasswordRead "op://Personal/homelab-grafana/homelab-sa-token" }}"
+      "GRAFANA_SERVICE_ACCOUNT_TOKEN": "{{ onepasswordRead "op://Personal/homelab-grafana/claude-code-token" }}"
     },
     "type": "stdio"
   },
