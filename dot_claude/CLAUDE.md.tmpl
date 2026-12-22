@@ -21,6 +21,8 @@ this file or the rendered copy.
 {{- else }}
 - MCP servers (Terraform, GitHub) run in containers started by my wrapper scripts.
   Reuse a running one rather than starting duplicates.
-- mem0 tools are `mcp__mem0-mcp__*`. Follow the Memory section of AGENTS.md.
+- mem0 tools are `mcp__mem0__*` and are deferred: load them first with
+  `ToolSearch select:mcp__mem0__add_memory,mcp__mem0__search_memories`.
+  Follow the Memory section of AGENTS.md.
 {{- end }}
 - Never edit `settings.json` permissions, hooks or allow/deny lists without asking.

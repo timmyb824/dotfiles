@@ -177,7 +177,8 @@ go to `~/.config/agents/rules/work-simplisafe.md`.
 
 mem0 is my persistent memory across agents and devices (self-hosted, through MCP).
 If the mem0 tools aren't available in a session, use Claude Code auto memory
-instead and tell me once that mem0 was unreachable.
+instead and tell me once that mem0 was unreachable. Otherwise never write to
+`~/.claude/projects/*/memory/`; mem0 is the only memory store.
 
 **Reading:** at the start of a task, call `search_memories` with the repo or
 topic name before asking me something I may already have told you.
